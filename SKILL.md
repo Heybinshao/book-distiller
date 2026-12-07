@@ -1,17 +1,14 @@
 ---
 name: book-distiller
-description: 【书籍榨干器】从epub/pdf/md文件提取书籍的完整知识：心智模型、关键概念、金句、案例、反模式、行动清单。
-  用户提供文件并说「拆解」「蒸馏」「榨干」时触发；说「整合」「合并拆解」「出知识手册」时走内容整合流水线（单本拆解→批量拆解→主题手册全链路）。
-  命名规范化提取干净书名作为基准名（去副标题/括号/作者冗余，保留系列号），转换后自动清理HTML标签、坏图片链接。
-  输出路径读 config.json（默认知识库收集箱/书籍拆解，不存在自动创建）。
+description: "【书籍榨干器】拆解/蒸馏/整合 epub/pdf/md；合并拆解出知识手册"
 author: 彬少
 license: CC BY-NC 4.0
-version: 2.2.0
+version: 2.3.2
 created: 2026-06-25
-updated: 2026-09-05
+updated: 2026-12-08
 metadata:
   hermes:
-    tags: [书籍, 拆解, 蒸馏, 榨干, epub, pdf]
+    tags: [书籍, 拆解, 蒸馏, 榨干, epub, pdf, 整合, 内容整合]
     category: binshao
 ---
 
@@ -69,44 +66,7 @@ metadata:
 
 ### 🔴 环境检测（首次使用自动执行）
 
-在开始拆书之前，先检查当前环境是否具备所有工具：
-
-```bash
-# 检查 pandoc（epub/md 转换核心工具）
-if ! command -v pandoc &>/dev/null; then
-    echo "⚠️ 缺少 pandoc — 用于 epub→md 转换"
-    echo "   macOS: brew install pandoc"
-    echo "   Windows: winget install pandoc 或官网下载"
-    echo "   安装后重新启动即可"
-    exit 1
-fi
-
-# 检查 python3（用于格式清理和批量处理）
-if ! command -v python3 &>/dev/null; then
-    echo "⚠️ 缺少 python3 — 用于格式清理和批量处理"
-    echo "   请安装 Python 3.x (python.org)"
-    exit 1
-fi
-
-# 检查 opencc（可选，繁体→简体转换）
-if command -v opencc &>/dev/null; then
-    echo "✅ opencc 已安装 → 支持繁体→简体自动转换"
-else
-    echo "ℹ️  opencc 未安装 — 处理繁体书籍时需手动安装"
-    echo "   macOS: brew install opencc"
-fi
-
-# 检查 pdftotext（可选，pdf→md 转换备选工具）
-if command -v pdftotext &>/dev/null; then
-    echo "✅ pdftotext 已安装 → 支持 pdf→md 转换"
-else
-    echo "ℹ️  pdftotext 未安装 — pdf 转换将依赖 pandoc（方法1），失败时用 pip install pymupdf（方法3）"
-fi
-
-echo "✅ 环境就绪"
-```
-
-> **说明**：pandoc 是核心依赖（epub→md 全靠它），python3 用来清理格式垃圾，opencc 只有拆繁体书时才需要，pdftotext/pymupdf 是 pdf 转换的备选工具。如果检测到缺失，安装后重新运行即可。
+> 完整环境检测脚本与依赖说明 → [references/env-setup.md](references/env-setup.md)
 
 ### 🟡 开始前确认
 
@@ -136,7 +96,7 @@ echo "✅ 环境就绪"
 ### 默认路径
 
 ```
-{config.json output_path}/          # 示例值：/你的输出目录/书籍拆解
+{config.json output_path}/          # 示例：<你的输出目录>/书籍拆解
 ├── 01｜书籍原文/           # 转换后的md文件（用干净书名命名）
 │   └── {干净书名}.md
 └── 02｜蒸馏拆解/           # 拆解后的文档
@@ -145,16 +105,16 @@ echo "✅ 环境就绪"
 
 > **子目录名以 config.json 为准**：`original_subdir`（默认 `01｜书籍原文`）和 `distilled_subdir`（默认 `02｜蒸馏拆解`）是可配置字段，正文流程中写死的目录名只是当前默认值。用户改了 config → 全流程跟着用新名字，不要硬编码覆盖。
 
-> 输出到「收集箱/书籍拆解」是设计：拆解产物先进收集箱（处理中），确认质量后由用户决定是否归档到知识库正式位置（你的正式拆解库目录）。给别人用时，对方改 config.json 的 output_path 指向自己的路径即可——目录不存在会自动创建。
+> 输出到「收集箱/书籍拆解」是设计：拆解产物先进收集箱（处理中），确认质量后由用户决定是否归档到知识库正式位置（如 `你的归档目录/01｜书籍拆解/`）。给别人用时，对方改 config.json 的 output_path 指向自己的路径即可——目录不存在会自动创建。
 
 **归档动作（用户说「归档/转入正式库」时执行）**：
-1. `mv` 该书的「书籍原文 + 蒸馏拆解」两件到正式位置（与你的知识库既有结构对齐）
-2. 更新 MOC（你的蒸馏拆解索引）：在对应分类节追加 `- [[{干净书名}-完整拆解]]` 一行，并更新分类计数
+1. `mv` 该书的「书籍原文 + 蒸馏拆解」两件到正式位置（`你的归档目录/01｜书籍拆解/02｜蒸馏拆解/` 等，与既有结构对齐）
+2. 更新 [[00｜蒸馏拆解MOC]]：在对应分类节追加 `- [[{干净书名}-完整拆解]]` 一行，并更新分类计数
 3. 归档前 grep 全库确认无同名冲突；归档后告知用户新路径
 
 ### 配置文件
 
-- 位置：`config.json`（位于 Skill 安装目录下）
+- 位置：`<skill 安装目录>/config.json`
 - 内容：记录用户指定的输出路径
 - **首次使用（config.json 不存在）**：先展示将使用的默认路径（知识库收集箱/书籍拆解），随「使用默认路径吗？」一并询问用户——用户确认后才写入 config；用户指定了其他路径 → 把用户路径写进 config 再继续。**不要在用户确认前静默创建 config**
 - 后续使用直接读取，不再重复询问（用户想换路径时说一声即可，改 config 生效）
@@ -168,7 +128,7 @@ echo "✅ 环境就绪"
 - **核心词提取**：干净书名去掉系列号（重来2 → 重来）、去掉通用词（「入门」「指南」「完全手册」等）后，剩余的最短有区分度词（2-6 字）
 - **0 次出现的两种可能**：① 源文件装错书（实战：「麦肯锡图表工作法.epub」实为《高频交易员》，「麦肯锡」全书 0 次）；② 正常——系列书/主题书正文不写书名（如《重来2》正文讲远程办公，不一定出现「重来」）
 - 处理：**报告用户确认**（附核心词与出现次数），由用户决定继续拆还是另找源文件；**不要自行判定装错书**
-- 用户确认装错且无正确源文件 → 源文件移入「异常-待确认/」（见批量处理第 10 条），从待拆清单剔除并记录原因
+- 用户确认装错且无正确源文件 → 源文件移入「异常-待确认/」（见 [references/special-scenarios.md](references/special-scenarios.md) 批量处理第 10 条），从待拆清单剔除并记录原因
 
 🟡 **CHECKPOINT：非文字书判定（单本必查，防照拆垃圾）**
 - 单本拆解同样要先过漫画/绘本判定：书名含「漫画」「绘本」「画集」「摄影」，或抽查正文以对话气泡/图片说明为主 → **先报告用户**：「这本疑似漫画/摄影集，纯文字提取后没有可蒸馏的知识结构，确认要继续吗？」
@@ -339,91 +299,7 @@ echo "✅ 环境就绪"
 
 ## 特殊场景
 
-### epub/md 批量处理
-
-> **md 文件同样适用本节全部流程**：目录里混有 .md 源文件时，md 跳过 pandoc 转换（源文件即文本，直接复制为干净名），但**筛选四查（关键词校验/同书去重/非文字书判定/覆盖检查）与五类归档一个不少**——md 同样可能是漫画、重复、装错书。
-
-1. 用pandoc批量转换（python脚本循环调用；.md 文件跳过转换直接用），每本先 clean_book_title 提取干净书名
-2. 清理epub残留格式
-3. 每本执行「书名关键词校验」（见 Step 1 CHECKPOINT），0 次出现时报告用户确认，不要闷头拆
-4. **同书重复检测**：批量清单中可能出现同一本书的多个条目指向同一个 md 文件（如无后缀版和带后缀版）。用 MD5 对比源文件内容，相同则去重只拆一份，另一条记入 skipped 列表
-5. **非文字书跳过（分发前必做）**：漫画、绘本、摄影集等以图为主的书**不拆**——纯文字提取后没有可蒸馏的知识结构，产出必是垃圾。判定方法：书名含「漫画」「绘本」「画集」「摄影」，或转换后抽查正文发现以对话气泡/图片说明为主 → 直接记入 skipped 列表（附 reason=漫画/摄影），不派 subagent。实战案例：622 本批次跳过《纳闷集》《真有意思》等数十本漫画
-6. 按文件大小从小到大排序，优先处理小文件
-7. **覆盖检查（分发前必做）**：列出所有目标文件——`{原文目录}/{干净书名}.md` 和 `{蒸馏目录}/{干净书名}-完整拆解.md` **两个输出目录都要查**（上次转换/拆解中断的残留会冲突），标记已存在的 → 告知用户清单，询问「这些已存在，是否覆盖？」；用户确认后才进入下一步；未经确认不写入，**绝不自动创建副本**
-8. **每本一个 subagent 并行拆解**（`delegate_task`，一次 5 个并行——实战 622 本验证 5 并发最优，8 并发 524 率飙升；每本 subagent 必须包含下述铁律 prompt + 分段写入规范）。⚠️ 第 3-7 条全部是筛选/检查步骤，**必须全部完成后再执行本条分发**——检查类步骤排在分发之后等于没查
-9. **进度落盘（断点续跑）**：用 `worklist.json`（待拆清单）+ `progress.json`（已完成/跳过/失败/剩余）记录进度，存放在工作目录。每批完成后更新。中断后可从断点继续，不重复已拆的书。状态口径：
-   - `completed`：拆解成功（五件套齐全）
-   - `skipped`：漫画/重复等主动跳过（附 reason）
-   - `failed`：subagent 失败无产物——断点续跑时**视为待拆**自动重试，重试成功迁入 `completed`；连续 2 次失败的书暂停重试、汇总时单独列出，由用户决定是否换模型/时段再跑
-10. 拆解完成后**按结果分类归档源文件**（避免下次重复处理 + 排除件可追溯）：
-   - ✅ 已成功拆完 → `已拆解/`
-   - 🚫 漫画/摄影等非文字书 → `跳过-非文字书/`
-   - 🔁 MD5 重复未拆的副本 → `重复-未拆/`
-   - ⚠️ 装错书/校验失败待确认 → `异常-待确认/`（需人工判断的件）
-   - ❌ subagent 失败无产物（429 过载/524 反复失败/超时）→ `失败-待重试/`——内容没问题，重试即可成功，与「异常-待确认」分开，避免和需人工判断的件混淆；重试成功后移入 `已拆解/`
-   - 目录位置：单本/任意路径场景在原文件同目录创建这些子目录；用户整理好的批量库（待拆解/已拆解 结构）与待拆目录同级创建；用户说「不要移动」→ 全部留在原地
-11. 汇总报告：成功/失败清单、五类归档目录各自的数量与代表文件、输出路径、质量检查（大小 + 结构五件套）
-12. **工作目录清理询问（全部完成后必做）**：批量拆解会在工作目录留下 `worklist.json` / `progress.json` / `skipped_comics.json` 等断点续跑账本和临时脚本。**触发时机**：仅当待拆清单清空（所有书均为 completed/skipped 终态）且用户没有「继续下一批」意图时——分批节奏下（如「弄完这批暂停」）账本仍要用于续跑，**不询问清理**。触发后主动询问用户：「工作目录里的进度账本（记录了本次批量任务的完成/跳过状态，用于断点续跑）已经没用了，是否删除整个工作目录？」——告知用途后再删，不静默保留、也不未经确认直接删
-
-**subagent prompt 模板**：见 `templates/subagent-prompt.md`（必须原文使用，铁律行不要删——它们是输出密度的关键；同时必须附带「分段写入规范」和「半成品补尾机制」——622 本实战中缺了这两条会导致大量 524 超时和并行脚本污染）。
-
-**为什么每本一个 subagent 而不是多维拆**：单本专注 100% 通读，输出密度最高（实战 84-188KB/本）；按维度拆（概念/案例/金句分开）协调成本高、易遗漏、命名难对齐。
-
-**质量检查流程（每批完成后父 agent 执行）**：
-1. 逐本检查五件套是否齐全（金句集锦/反模式清单/批判性审视/行动清单/一句话总结）
-2. 检查有无重复章节标题（追加写入时可能产生重复段）
-3. 归一化章节标题：去中文序号前缀（「一、」→删除）、降级错误的一级标题（`# 金句集锦`→`## 金句集锦`）
-4. 半成品处理：概念写完但缺五件套 → 派轻量补尾任务（非整本重拆）；概念都没写完 → 整本重试
-5. 每 10 本随机深读 1 本对照原文抽查内容深度
-
-
-### 内容整合（从拆解到知识手册）
-
-当用户要求将大量蒸馏拆解整合为知识手册时，走 **v2.1 流水线**（原料包抽取 → 子代理融合 → 磁盘验收 → 二轮加工），完整流程见：
-- `references/content-integration-workflow.md` — **v2.1 实战终版**（629 本 → 12 主章+4 专题 · 93 万字符全流程验证）：原料包架构、A/B 拆半、统稿/深补/专题三轨、429/超时 Playbook、QC 口径、MOC 代际标注
-
-**红线速记**（详见 reference）：并发按文件竞争域判断（稳态 2，过载期串行）；每章先抽原料包再喂子代理，绝不直读全文；任务报失败先查磁盘再判死；字符下限写明 len() 口径；40+ 本拆 A/B 两半，拆半章归档前必做统稿 pass。
-
-**成品脚本速查**：`extract_materials.py`（原料包抽取）→ `gen_index.py`（每章速览索引）→ 派发子代理 → `qc_chapter.py`（逐章验收）→ `merge_parts.py`（A/B 合并）——全部在 `scripts/`，用法见整合 reference 各 Phase。
-
-### 大文件处理（>10000行）
-
-1. 用Read工具分段读取（offset递增，每次2000行）——若 read_file 报 Binary（中文为主大文件的误判，见 Step 2 警告），改用 python 分段 print 读取
-2. 或启动 subagent 让它自己分段读取（用 `delegate_task`，prompt 里注明用 python 读取）
-3. 提取时按主题分组，避免遗漏
-
-### 跨语言书籍
-
-- epub转md后检查语言
-- 如果是繁体中文 → 用opencc转换为简体：`opencc -c t2s -i input.md -o output.md`
-  - **opencc 未安装时**（环境检测已提示）：先尝试 `brew install opencc`（macOS）/ `winget install opencc` 或官网安装；无法安装时**询问用户**「是安装 opencc 还是接受繁体原文拆解？」，不静默失败、不假装已转简体
-- 如果是英文 → 用agent翻译关键概念的名称
-
-### 其他格式
-
-**pandoc 直接支持的格式**（docx / html / fb2 / odt / rtf / txt 等）：与 epub 流程一致，直接转换，之后走相同的「clean 书名 → 清理 → 校验 → 拆解」：
-
-```bash
-pandoc "$file" -t markdown --wrap=none -o "${BOOK_TITLE}.md"
-```
-
-**mobi / azw3（Kindle 格式）**：pandoc 不支持，需先转 epub：
-- 安装 calibre：macOS `brew install calibre` / Windows `winget install calibre`
-- `ebook-convert 输入.mobi 输出.epub` → 转完后走 epub 流程
-- 未装 calibre 时**提示用户**，不静默失败、不假装成功
-
-**不支持的格式**：明确告知用户无法处理，建议转 epub 后重试。
-
-### Windows 环境
-
-本 skill 主流程面向 macOS（pandoc + python3）。在 Windows 上使用时：python 命令改为 `python`（无 3 后缀），安装用 `winget install pandoc / python`，批量转换和移动已拆解用 PowerShell 命令——全部见 `references/windows-adaptation.md`。
-
-### 错误恢复
-
-各步骤报错（pandoc 失败/epub 异常/大文件/subagent 卡死/HTTP 524/429/装错书/标题层级）的处置表见 `references/error-recovery.md`。
-
-
----
+> 批量处理 / 内容整合 / 大文件 / 跨语言 / Windows / 错误恢复 → [references/special-scenarios.md](references/special-scenarios.md)
 
 ## 常见坑
 
@@ -440,6 +316,12 @@ pandoc "$file" -t markdown --wrap=none -o "${BOOK_TITLE}.md"
 ---
 
 
+## 并入：大中文文档分段读→分块写→结构校验（原 `large-chinese-doc-processing` skill，2026-10-23）
+
+**何时走这里**：大文件读不了、报 Binary、分段读取、多部分拼接、Obsidian 结构校验。
+
+**全文**：[`references/merged-large-chinese-doc-processing.md`](references/merged-large-chinese-doc-processing.md)；配套：`references/large-chinese-doc-processing/verified-recipe.md`、`scripts/readseg.py`、`scripts/verify_md_structure.py`。
+
 ## 参考文件
 
 - `references/format-conversion.md` — 格式转换与命名规范化完整命令手册（epub/pdf/md、批量循环、文件名对齐）
@@ -451,4 +333,3 @@ pandoc "$file" -t markdown --wrap=none -o "${BOOK_TITLE}.md"
 - `templates/subagent-prompt.md` — 拆书 subagent prompt 模板（铁律完整版）
 - `templates/integration-subagent-brief.md` — 整合 subagent 作业简报模板
 - `scripts/` — clean_title.py（书名提取单一来源）/ clean_md.py（残留清理）/ extract_materials.py（原料包）/ gen_index.py（速览索引）/ merge_parts.py（A/B 合并）/ qc_chapter.py（章节 QC）/ quality_check.py（拆解五件套检查）
-

@@ -164,7 +164,7 @@ def main():
     print(f"原料包 {len(index)} 份 → {out_dir}")
     if sizes:
         print(f"大小: 中位 {sizes[len(sizes)//2]}B 最小 {sizes[0]}B 最大 {sizes[-1]}B 总 {sum(sizes)//1024}KB")
-    json.dump(index, open(os.path.join(os.path.dirname(out_dir), 'materials_index.json'), 'w'),
+    json.dump(index, open(os.path.join(os.path.dirname(out_dir.rstrip('/')), 'materials_index.json'), 'w'),
               ensure_ascii=False, indent=1)
     print("materials_index.json 已写")
 

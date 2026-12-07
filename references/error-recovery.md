@@ -54,8 +54,8 @@ if subagent 报 HTTP 429 (model at capacity):
   3. 批量场景下连续多个 429 → 暂停几分钟再继续
 
 if delegation 子代理超时:
-  1. 默认无超时，但网关空闲超时会兜底杀掉长时间无活动的子代理
-  2. 可通过 config.yaml 设置 `delegation.child_timeout_seconds: 1800` 给大书留够余量
+  1. 无专用超时时靠网关空闲超时兜底杀掉长时间无活动的子代理
+  2. config.yaml `delegation.child_timeout_seconds` 可调（本机现值 600，2026-12-07 核；大书按需调大）
   3. 超时的子代理可能已有半成品落盘 → 先检查磁盘产物再决定补尾还是重拆
 
 if 并行 subagent 临时脚本互相覆盖:

@@ -1,4 +1,4 @@
-# 📖 书籍榨干器（book-distiller） ![版本](https://img.shields.io/badge/版本-v2.2.0-blue)
+# 📖 书籍榨干器（book-distiller） ![版本](https://img.shields.io/badge/版本-v2.3.2-blue)
 
 > 把你的 epub/pdf/md 丢给 AI，自动拆出核心知识。**不需要任何技术背景。**
 
@@ -45,6 +45,12 @@ epub/pdf/md → 命名规范化 → 格式转换 → 筛选四查 → 并行拆�
 - **二轮加工三件套**：统稿 pass（A/B 拆半章真融合）、密度深补（未覆盖率检测挖深层料，实测 +43%~112%）、专题切片（第二分类轴立项判据）
 - **成品脚本 5 个**：`extract_materials.py`（原料包）/ `gen_index.py`（速览索引）/ `qc_chapter.py`（章节验收）/ `merge_parts.py`（A/B 合并）/ `clean_title.py`（书名提取单一来源）
 - **实战 Playbook**：429 波形冷却重派、超时先查磁盘再判死、断点续写协议、分段写入规范——全部来自真实批量任务
+
+### v2.3 新增（大中文文档管线 + 配置外迁）
+
+- **大中文文档管线并入**：单本超大中文书（章节结构被转换器破坏的大 md）专用流程——`readseg.py` 按行号分段、`verify_md_structure.py` 结构校验，实战配方见 `references/large-chinese-doc-processing/`
+- **SKILL.md 瘦身外迁**：环境检测 → `references/env-setup.md`；特殊场景（批量细则 / 跨语言 / 大文件 / Windows 等）→ `references/special-scenarios.md`
+- **修复**：`extract_materials.py` 索引落点——out_dir 带尾斜杠时 materials_index.json 误写进原料包内部
 
 ---
 
@@ -201,6 +207,10 @@ book-distiller/
 │   ├── error-recovery.md             # 错误恢复手册（各步骤报错处置表）
 │   ├── extraction-framework.md       # 概念识别方法论
 │   ├── content-integration-workflow.md  # 内容整合工作流 v2.1（原料包→融合→二轮加工）
+│   ├── env-setup.md                  # 环境检测与依赖安装（pandoc/calibre 等）
+│   ├── special-scenarios.md          # 特殊场景（批量细则/内容整合/大文件/跨语言/Windows）
+│   ├── merged-large-chinese-doc-processing.md  # 大中文文档管线入口（并入说明）
+│   ├── large-chinese-doc-processing/ # 大中文文档实战配方（verified-recipe.md）
 │   ├── windows-adaptation.md         # Windows 环境适配
 │   └── common-pitfalls.md            # 维护本 skill 时的常见坑类型
 ├── templates/
@@ -213,7 +223,9 @@ book-distiller/
     ├── extract_materials.py          # 原料包抽取（整合第一步）
     ├── gen_index.py                  # 章节速览索引生成
     ├── qc_chapter.py                 # 整合章节验收
-    └── merge_parts.py                # A/B 半章合并
+    ├── merge_parts.py                # A/B 半章合并
+    ├── readseg.py                    # 大文档按行号分段打印（大中文文档管线）
+    └── verify_md_structure.py        # 拆解结构校验（大中文文档管线）
 ```
 
 ## 配置
